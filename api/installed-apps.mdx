@@ -1,0 +1,94 @@
+---
+title: Installed apps from an assistant
+description: Three fixed tools reach every app installed for you, including ones published after you connected.
+---
+
+Assistants keep a connector's tool list once they've read it, so an app installed or [published](/sdk/one-call) later never adds tools of its own. Instead, `https://mcp.coline.app/mcp` has three tools that reach every app you can use: the workspace's apps, and the ones installed just for you. Another person's own apps never appear, and naming one of their tools is refused as if it weren't there.
+
+| Tool | Action | Scope |
+| --- | --- | --- |
+| `list_app_tools` | `apps.tools.list` | `tools.read` |
+| `describe_app_tool` | `apps.tools.describe` | `tools.read` |
+| `run_app_tool` | `apps.tools.run` | `tools.write` |
+
+The same actions are on the API at `POST /api/v1/actions/{action}`.
+
+## List
+
+```json
+list_app_tools { "workspace": "acme" }
+
+{
+  "tools": [
+    { "tool": "standup.add_entry", "app": "Standup", "appKey": "standup", "description": "Adds your standup entry for today.", "effect": "write" },
+    { "tool": "standup.list_entries", "app": "Standup", "appKey": "standup", "description": "Lists today's standup entries.", "effect": "read" }
+  ]
+}
+```
+
+Sorted by app key, then tool name. An app's tools are listed once its install may offer tools (`ai.tools`).
+
+## Describe
+
+```json
+describe_app_tool { "workspace": "acme", "tool": "standup.add_entry" }
+
+{
+  "tool": "standup.add_entry",
+  "app": "Standup",
+  "appKey": "standup",
+  "description": "Adds your standup entry for today.",
+  "effect": "write",
+  "inputSchema": { "type": "object", "properties": { "text": { "type": "string", "minLength": 1, "maxLength": 500 } }, "required": ["text"] },
+  "skill": "# Standup\n\nCollects each person's standup.\n\n## Tools\n- `standup.add_entry` (write): Adds your standup entry for today.\n- `standup.list_entries` (read): Lists today's standup entries.\n\n## What it can reach\nOnly its own data."
+}
+```
+
+`skill` is the app's guide, made from what its author declared: what it's for, its tools and their effects, the author's own instructions for agents, and what it can reach in Coline and outside. Read it before the first run.
+
+## Run
+
+```json
+run_app_tool { "workspace": "acme", "tool": "standup.add_entry", "input": { "text": "Shipped the inbox" } }
+
+{ "status": "done", "output": { "day": "2026-11-24", "entries": 3 } }
+```
+
+The input is checked against the tool's schema first. The app runs as you, with what its install was granted, and every run is in the app's run log.
+
+### Approval
+
+A tool that changes something may need your approval first. It follows your [permission mode](/kairo/overview#permission-modes): in **Ask** mode every tool that writes asks; otherwise writes run, and tools that delete or reach outside Coline still ask. A read tool never asks. When it asks, nothing has run:
+
+```json
+{
+  "status": "requires_approval",
+  "approvalId": "4b0c…",
+  "approvalUrl": "https://coline.app/api/agent-tools/approvals/4b0c…",
+  "expiresAt": "2026-11-24T18:05:00.000Z",
+  "message": "Open the approval page in Coline. After approval, repeat the same tool call with approvalId. The action has not run."
+}
+```
+
+Give the person `approvalUrl`. Once they approve it, repeat the exact same call with `approvalId`:
+
+```json
+run_app_tool { "workspace": "acme", "tool": "standup.add_entry", "input": { "text": "Shipped the inbox" }, "approvalId": "4b0c…" }
+```
+
+An approval works once, for that exact input and that version of the app, and expires after five minutes.
+
+### Errors
+
+| Code | |
+| --- | --- |
+| `APP_TOOL_NOT_FOUND` | No app installed for you has that tool. Call `list_app_tools`. |
+| `VALIDATION_ERROR` | The input doesn't fit the tool's schema. |
+| `APP_TOOL_APPROVAL_INVALID` | The approval is pending, expired, used, or for a different call. Run without it to ask again. |
+| `APP_TOOL_VERSION_CHANGED` | The app was updated since you looked. Describe it again. |
+| `APP_OPERATION_DENIED` | The app is suspended, its subscription ended, or it lacks a permission. |
+| The app's own code | The app failed; its message says why. |
+
+## In Kairo
+
+Kairo has each app's tools directly, and the app's guide when it looks a tool up.

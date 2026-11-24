@@ -1,0 +1,156 @@
+---
+title: Publish with one call
+description: Send an app's source and it's in your workspace, just for you. No npm, no build, no key.
+---
+
+`apps.publish` builds an app from its source on Coline and installs it for the person calling, in their workspace. An assistant connected to Coline calls it as `publish_app`, Kairo builds small apps with it, and from a terminal it's `npx coline-app publish`. Nobody else sees the app until its person shares it.
+
+## Send the files
+
+One file is enough. A file that only computes can export a tool on its own:
+
+```ts title="tip.ts"
+import { defineTool } from "@colineapp/sdk/app";
+import { z } from "zod";
+
+export default defineTool({
+  name: "tips.split",
+  description: "Splits a bill with a tip between people.",
+  input: z.object({ total: z.number().positive(), people: z.number().int().min(1), tipPercent: z.number().min(0).default(18) }),
+  effect: "read",
+  execute: async ({ total, people, tipPercent }) => ({
+    output: { each: Math.round((total * (1 + tipPercent / 100) * 100) / people) / 100 },
+  }),
+});
+```
+
+An app that keeps data or reads Coline names its permissions, so it exports `defineApp`:
+
+```ts title="app.config.ts"
+import { defineApp, defineTool } from "@colineapp/sdk/app";
+import { z } from "zod";
+
+const addEntry = defineTool({
+  name: "standup.add_entry",
+  description: "Adds your standup entry for today.",
+  input: z.object({ text: z.string().min(1).max(500) }),
+  effect: "write",
+  execute: async ({ text }, { coline }) => {
+    const day = new Date().toISOString().slice(0, 10);
+    const entries = ((await coline.storage.kv.get(day)) as string[] | null) ?? [];
+    await coline.storage.kv.set(day, [...entries, text]);
+    return { output: { day, entries: entries.length + 1 } };
+  },
+});
+
+const listEntries = defineTool({
+  name: "standup.list_entries",
+  description: "Lists today's standup entries.",
+  input: z.object({}),
+  effect: "read",
+  execute: async (_input, { coline }) => ({
+    output: { entries: ((await coline.storage.kv.get(new Date().toISOString().slice(0, 10))) as string[] | null) ?? [] },
+  }),
+});
+
+export default defineApp({
+  key: "standup",
+  name: "Standup",
+  description: "Collects each person's standup.",
+  permissions: ["storage.app"],
+  tools: [addEntry, listEntries],
+});
+```
+
+The call:
+
+```json
+POST /api/v1/actions/apps.publish
+{
+  "workspace": "acme",
+  "files": { "app.config.ts": "import { defineApp, defineTool } from ..." },
+  "entry": "app.config.ts"
+}
+```
+
+| Field | |
+| --- | --- |
+| `files` | Path → file text. Relative paths with forward slashes, at most 200 files and 2 MB in all. Nothing may start with `__coline`. |
+| `entry` | The file to build from. Default: `app.config.ts`, or the only file when you send one. |
+| `key`, `name` | For a file that exports tools rather than `defineApp`. The key defaults to the tools' common prefix. |
+
+Rules the build checks:
+
+- Every tool name starts with the app's key and a dot: `standup.add_entry`. When one doesn't, the error says which names to change to what.
+- Imports may be files you send, `@colineapp/sdk` and its subpaths, and `zod`. A screen (`main.tsx`) may also import `react`, `@colineapp/ui` and `@tabler/icons-react`, and its own Tailwind classes are compiled. An app that needs other npm packages is pushed with `npx coline-app push`.
+- A site isn't published this way. Put it online with `npx coline-app deploy`.
+- Errors name the file and line where they can and say what to change. Fix it and publish again.
+
+Publishing again with the same key makes a new version (`0.0.1`, `0.0.2`, …) and moves your install to it at once.
+
+## What it can do, and what waits
+
+What stays inside the workspace is granted at once: the app's own storage, drive, jobs, tools, commands and events, and the Coline access the caller already has. An assistant's app never gets more than the assistant's own connection holds.
+
+Every door to the outside waits for the person, whoever publishes:
+
+- `endpoints.receive`: a public address that can run the app
+- `network.external`: each outside host
+- `connections.use`: accounts on other services
+- `ai.generate`: Coline AI, billed to the workspace
+
+The app runs meanwhile. A call that needs a waiting permission fails with `permission_not_granted`, and a public address answers 404 until it's approved. A new version that asks for more is the same again: more waits, nothing granted is lost.
+
+```json
+{
+  "data": {
+    "app": { "key": "standup", "name": "Standup", "version": "0.0.1", "scope": "user", "url": "https://coline.app/acme/apps/standup" },
+    "tools": [
+      { "name": "standup.add_entry", "description": "Adds your standup entry for today.", "effect": "write" },
+      { "name": "standup.list_entries", "description": "Lists today's standup entries.", "effect": "read" }
+    ],
+    "access": {
+      "granted": [
+        { "permission": "storage.app", "label": "Store app data (key-value state and records) in the workspace." },
+        { "permission": "ai.tools", "label": "Offer tools that Kairo and agents can run." }
+      ],
+      "waiting": [],
+      "approveUrl": null
+    },
+    "exposes": [],
+    "warnings": [],
+    "source": "9f2c…"
+  }
+}
+```
+
+When anything waits, `approveUrl` opens the install's permissions in Coline, where its person approves it. Give that link to the person; nothing approves itself.
+
+## Use it
+
+The app's tools are in Kairo for its person, and in every assistant through [`list_app_tools` and `run_app_tool`](/api/installed-apps). Its screen, if it has one, is at `app.url`.
+
+## Share it
+
+A published app stays its person's until they share it with the workspace, in Coline. Sharing runs the workspace's app policy and the full consent for everything the app declares, by someone allowed to install apps; it then becomes the workspace's install with the same data. Your own bindings of workspace services are removed, since an admin binds those for the team. An assistant can't share an app.
+
+## Copy an app
+
+`apps.source.get` (`get_app_source`) reads a version's files. To make your own copy, change the key (and the key at the start of each tool name and file type key) and publish it.
+
+## From a terminal
+
+```bash
+npx coline-app login      # once
+npx coline-app publish    # from the app's folder
+```
+
+It sends `app.config.ts` (or `--entry <file>`), `main.tsx` and every file they import from the folder, and prints where the app is, its tools, what it can do and what waits, with the link. `--json` prints the answer as `{ ok, data }`. `--key` and `--name` are for a file that exports tools.
+
+Which command:
+
+| | |
+| --- | --- |
+| `publish` | For yourself, in one step |
+| `push` | An app with its own npm packages, one whose logic runs on its own server, or one headed to the store |
+| `deploy` | A site |

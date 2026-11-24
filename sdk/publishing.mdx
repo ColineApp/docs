@@ -21,6 +21,12 @@ Run `npx coline-app login` once. It opens Coline in your browser (or prints a co
 
 In CI, create a workspace API key with `apps.write` in the [developer console](https://coline.app/developers/console) and set it as `COLINE_API_KEY`; it takes the place of the sign-in. Set `COLINE_BASE_URL` only if you target a different Coline instance. Keep keys out of app source and version control.
 
+## Publish for yourself
+
+To put an app in your workspace just for you in one step, with no build on your machine, run `npx coline-app publish`. Coline builds it from the source, installs it for you and prints a link to approve anything that reaches outside the workspace. Assistants and Kairo do the same with `apps.publish`. See [Publish with one call](/sdk/one-call).
+
+Push instead when the app has its own npm packages, its logic runs on its own server, or it's headed to the store.
+
 ## Push a version
 
 ```bash

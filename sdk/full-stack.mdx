@@ -1,6 +1,6 @@
 ---
 title: Full stack
-description: Schedules, events, webhook endpoints, background jobs and connected accounts.
+description: Schedules, events, webhook endpoints, background jobs and connected services.
 ---
 
 Each building block is declared in the manifest, shown on the install consent screen, and enforced at runtime.
@@ -46,31 +46,56 @@ export default defineApp({
 
 ## Webhook endpoints
 
-Each install gets a private URL for incoming webhooks. Coline verifies Stripe, GitHub, Slack, Shopify and Linear signatures for you, as well as generic HMAC and shared tokens. The signing secret stays with Coline.
+Each install gets a private URL for incoming webhooks, from any sender. Coline checks the request before your handler runs, with one of three checks that describe almost every sender's signature. The secret stays with Coline: you set it on the install as a secret, and the manifest names it.
+
+| `verify.kind` | Checks | Fields |
+| --- | --- | --- |
+| `hmac` | An HMAC of the raw body in a header (GitHub, Shopify, Linear and most senders) | `secret`, `header`, `algorithm` (`sha256`, `sha1`, `sha512`), `encoding` (`hex`, `base64`), `prefix` (such as `sha256=`), `timestampHeader` to sign `${timestamp}.${body}` and refuse stale requests |
+| `ed25519` | An Ed25519 signature (Discord-style senders) | `publicKey` (the sender's, not a secret), `header`, `timestampHeader`, `encoding` |
+| `token` | A shared token, compared in constant time | `secret`, and `header` (default `authorization`, with or without `Bearer `) or `query` |
 
 ```ts
-import { defineEndpoint } from "@colineapp/sdk/v2";
+import { defineEndpoint } from "@colineapp/sdk/app";
 
-// The install's URL: coline.endpoints.url("stripe")
-export const stripe = defineEndpoint({
-  id: "stripe",
+// The install's URL: coline.endpoints.url("github")
+export const github = defineEndpoint({
+  id: "github",
   methods: ["POST"],
-  verify: { kind: "stripe", secret: "STRIPE_WEBHOOK_SECRET" },
+  verify: { kind: "hmac", secret: "GITHUB_WEBHOOK_SECRET", header: "x-hub-signature-256", prefix: "sha256=" },
   mode: "async", // respond 202 now, run a durable, retried handler
   handle: async ({ coline, json }) => {
-    const event = json<{ type: string; data: { object: { id: string } } }>();
-    await coline.storage.collection("payments").insert({ stripeId: event.data.object.id });
+    const event = json<{ action: string; issue?: { number: number } }>();
+    await coline.storage.collection("events").insert({ action: event.action, issue: event.issue?.number ?? null });
     return { status: 200 };
   },
 });
 ```
+
+Set `email: true` and the endpoint also gets a mail address, `in.…@coline.email`. Each message reaches the same handler as a request with `method: "EMAIL"` and a JSON body: `from`, `to`, `subject`, `text`, `html`, `messageId` and `attachments` (`{ name, mimeType, size }`). `verifiedBy` is `"mail"` when the message passed its domain's DKIM or DMARC check, and `"none"` when it didn't; unverified mail is still delivered.
+
+```ts
+export const inbox = defineEndpoint({
+  id: "inbox",
+  verify: { kind: "token", secret: "INBOX_TOKEN" }, // for HTTP posts; mail is checked by its domain
+  email: true,
+  handle: async ({ request, json }) => {
+    if (request.method === "EMAIL") {
+      const mail = json<{ from: string; subject: string; text: string; verifiedBy: "mail" | "none" }>();
+      // ...
+    }
+    return { status: 200 };
+  },
+});
+```
+
+The older named checks (`stripe`, `github`, `slack`, `shopify`, `linear`) still work in existing manifests; write new ones with `hmac`, `ed25519` or `token`.
 
 ## Background jobs
 
 Durable work with retries, progress, checkpoints and continuation, so a large import runs in bounded steps instead of one long timeout.
 
 ```ts
-import { defineJob } from "@colineapp/sdk/v2";
+import { defineJob } from "@colineapp/sdk/app";
 import { useJob } from "@colineapp/ui";
 
 export const importAll = defineJob({
@@ -89,9 +114,33 @@ const run = await coline.jobs.enqueue("import", { page: 1 });
 const { progress, isRunning } = useJob(run.id);
 ```
 
-## Connected accounts
+## Connected services
 
-Coline handles OAuth with other services: the sign-in window, encrypted tokens, refresh, and adding the token only to requests for the hosts you declare. Your code never sees the token.
+An app uses the services the workspace or a person already connected in Coline. Declare a slot for each service you need, never how to sign in: there is no OAuth app to register and no client secret.
+
+```ts
+export default defineApp({
+  // ...
+  integrations: [
+    { key: "tracker", service: "github", scope: "workspace", access: "read", description: "Shows open issues beside tasks." },
+  ],
+});
+
+const { tools } = await coline.integrations.search("tracker", "issues");
+const tool = await coline.integrations.describe("tracker", tools[0].name);
+const { result } = await coline.integrations.call("tracker", tool.name, { state: "open" });
+```
+
+- `scope: "workspace"`: someone who manages integrations binds one of the workspace's connections for the install, and it runs with or without a person (schedules, events, endpoints). `scope: "user"`: each person binds their own, and it runs only for them.
+- `access: "read"` runs only the service's read tools; `"write"` runs writes too. A destructive tool runs only after an admin allows it.
+- A slot does nothing until it is bound. `coline.integrations.list()` says whether each slot is connected for whoever is running, so a screen can show a connect state.
+- For a read the service's tools don't cover, `net.fetch` may send the slot's credential with `{{integration:tracker}}` in the `authorization` header: GET only, to the service's own address, which must also be in `network.allowedHosts`.
+
+Refusals throw with a `code`: `slot_unbound`, `slot_needs_person`, `slot_not_yours`, `slot_read_only` and the service's own failures. Every call shows in the install's run log.
+
+### Your own OAuth client
+
+When the service you need isn't one Coline connects, the app can bring its own OAuth client. Coline still runs the sign-in window, keeps the tokens encrypted, refreshes them, and adds the token only to requests for the hosts you declare. Your code never sees the token.
 
 ```ts
 export default defineApp({

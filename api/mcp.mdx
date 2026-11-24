@@ -77,6 +77,9 @@ Each operation is its own tool. Call `list_workspaces` first and pass its slug a
 | `list_conversations` | `messages.read` | Channels and DMs you're in, with unread counts |
 | `read_conversation` | `messages.read` | Recent messages, or one thread |
 | `send_message` | `messages.write` | Post as you in a channel, DM or thread |
+| `list_app_tools`, `describe_app_tool` | `tools.read` | Tools of the apps installed for you, and how to use each ([installed apps](/api/installed-apps)) |
+| `run_app_tool` | `tools.write` | Run an installed app's tool; a change may wait for your approval |
+| `publish_app` | `tools.write` | Build an app from its source and install it just for you ([publish with one call](/sdk/one-call)) |
 
 Notes:
 
