@@ -22,8 +22,8 @@ ui.stack([/* ... */], { gap: "md" });
 ui.row([/* ... */], { gap: "sm" });
 ui.divider();
 
-// Actions
-ui.button("Save", { action: actions.custom("my-app.save") });
+// Actions: open a file or the app's home, go to a path, create a file, or run a tool
+ui.button("Save", { action: actions.invokeTool("my-app.save", { draft: false }) });
 ui.button("Open", { action: actions.openFile("file_123") });
 ui.button("Create", { action: actions.createFile({ name: "New", typeKey: "todos.todo" }) });
 
