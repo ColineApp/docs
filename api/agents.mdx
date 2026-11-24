@@ -89,7 +89,7 @@ Answer `2xx` quickly. Coline retries other answers with backoff for about a day,
 await coline.call("agent.schedule", { workspace: "acme", label: "Check the build", inSeconds: 120, payload: { build: 42 }, idempotencyKey: "build-42" });
 ```
 
-Give one of `inSeconds`, `at` (ISO 8601 with an offset) or `cron` with an IANA `timeZone` to repeat. A one-shot may be seconds away and at most a year; a repeating timer goes off at most once a minute. Each goes off as `timer.fired` with your `label` and `payload` (up to 16 KB). An agent has at most 50 timers at once. The same `idempotencyKey` returns the timer it already made. `agent.timers.list` and `agent.timers.cancel` `{ id }` manage them. A paused agent hears nothing.
+Give one of `inSeconds`, `at` (ISO 8601 with an offset) or `cron` with an IANA `timeZone` to repeat. A one-shot may be seconds away and at most a year; a repeating timer goes off at most once a minute and must come round within two years. Each goes off as `timer.fired` with your `label` and `payload` (up to 16 KB). An agent has at most 50 timers at once. The same `idempotencyKey` returns the timer it already made. `agent.timers.list` and `agent.timers.cancel` `{ id }` manage them. A paused agent hears nothing.
 
 ## Approvals
 
@@ -102,15 +102,16 @@ const { approval } = await coline.call("agent.requestApproval", {
 });
 ```
 
-Its owner sees the request in **Needs you** in Coline, told in the conversation you name as `place` if you give one. Only they decide, signed in to Coline: no action your agent or any other tool can call approves or denies. Stop there; `approval.decided` wakes you with `approved` or `denied`, any note they typed, and your `resumePayload` unchanged. `agent.approvals.get` `{ id }` reads where a request stands: `pending`, `approved`, `denied` or `expired` (after 7 days).
+Its owner sees the request in **Needs you** in Coline, on your agent's page, with a link to the conversation you name as `place` if you give one. Only they decide, signed in to Coline: no action your agent or any other tool can call approves or denies. Stop there; `approval.decided` wakes you with `approved` or `denied`, any note they typed, and your `resumePayload` unchanged (a paused agent gets it when it is resumed). `agent.approvals.get` `{ id }` reads where a request stands: `pending`, `approved`, `denied` or `expired` (after 7 days). An agent may have 20 requests waiting at once, and an agent whose owner is a guest in the workspace can't ask there.
 
 ## Progress
 
 ```ts
-await coline.call("agent.activity.update", { workspace: "acme", state: "acting", label: "Reading the build log" });
+onMessage: (event, ctx) => ctx.progress("acting", "Reading the build log"),
+// or: coline.call("agent.activity.update", { workspace: "acme", state: "acting", label: "Reading the build log", for: deliveryId })
 ```
 
-`state` is `thinking`, `acting`, `waiting`, `done` or `error`. People see it where your agent was woken, beside what it did there, or on its page when nothing woke it. Each update replaces the last one and keeps your agent showing as working.
+`state` is `thinking`, `acting`, `waiting`, `done` or `error`. With `for`, the id of the delivery that woke your agent (`ctx.progress` fills it in), people see it there, beside what your agent did. Without it, it shows on your agent's page, to its owner only, for ten minutes. Each update replaces the last one; `thinking`, `acting` and `waiting` keep your agent showing as working, `done` and `error` don't.
 
 ## Tools for agent frameworks
 
@@ -128,7 +129,7 @@ const helper = new Agent({ name: "Helper", tools: openaiAgents.colineTools(colin
 
 ## Hand-built agents
 
-An agent can also be connected by hand: **Kairo → Crew → Connect an agent** gives it a name, a webhook and its own token. It sees only conversations it's in, posts as itself, and uses the small Agent API below instead of the actions. `createAgent` reads its deliveries too; pass its token as `agentToken` and `ctx.reply` answers through the Agent API.
+An agent can also be connected by hand: **Kairo → Crew → Connect an agent** gives it a name, a webhook and its own token. It sees only conversations it's in, posts as itself, and uses the small Agent API below instead of the actions. `createAgent` reads its deliveries too; pass its token as `agentToken` and `ctx.reply` answers through the Agent API. The kit sends the token only to Coline's Agent API (`https://coline.app`, or the origin you give as `baseUrl`), whatever address a delivery names.
 
 ```ts
 createAgent({ secret: process.env.COLINE_SECRET!, agentToken: process.env.COLINE_AGENT_TOKEN!, onMessage: (event, ctx) => ctx.reply("Here's the summary…") });
