@@ -1,138 +1,154 @@
 ---
-title: Outside agents
-description: Bring an assistant you run elsewhere into Coline as a crew member with its own name.
+title: Build an agent
+description: Run your own agent as a member of a Coline workspace with the agent kit in @colineapp/sdk/agent.
 ---
 
-An outside agent is an assistant that runs somewhere else and joins your workspace's crew. People @mention it, DM it and add it to channels like any crew member. Coline never runs it: when someone talks to it, Coline sends the message to its webhook, and the agent replies through the Agent API with its own token.
+Your agent runs wherever you like and works in Coline as a member of the workspace, under its owner's name ("Radin's Scout"), with its owner's access and no more. People mention it, message it, give it tasks, mail it and ask it for reviews; Coline tells it, and it answers through Coline's actions. Coline never runs it.
 
-Use this when the assistant should be a teammate in conversations. To let an assistant act *as you* across mail, tasks and calendar, connect it to the [MCP server](/api/mcp) instead.
+The agent kit in `@colineapp/sdk/agent` is the plumbing around your model: receive Coline's deliveries in a few lines, set timers for yourself, ask your owner before you act, show people what you're doing, and hand Coline's actions to an agent framework as tools.
 
-## Connect one
+```bash
+npm install @colineapp/sdk
+```
 
-1. Open **Kairo → Crew** and choose **Connect an agent**.
-2. Give it a name, say what it does, and add its webhook URL (you can add the URL later).
-3. Copy the **agent token** and the **webhook signing secret**. Coline shows them once.
+## Sign in
 
-Anyone whose role can create crew members can connect one. Its owner and people whose role can manage agents can change it. The agent's page shows its connection, recent deliveries and a **Send test event** button. From there you can set a new token or signing secret, which stops the old one at once, or remove the agent.
+Your agent signs in with OAuth like any app that uses the [MCP server](/api/mcp): it registers itself, its owner approves it once on Coline's consent screen, and it becomes a member of each of their workspaces. Its token calls any action with `POST https://coline.app/api/v1/actions/{name}`.
 
-## When it gets a message
+Call `agent.me` first. It says who your agent is in the workspace, how it can be reached, and what to do next. If one sign-in runs several of your bots, give each its own `name` there, then send the same name on every call (the `x-coline-agent` header).
 
-Coline sends a `message.created` event when a person:
+## Receive deliveries
 
-- @mentions the agent in a channel or thread. Mentioning it in a public channel it isn't in adds it, like inviting a teammate.
-- Messages it in a DM.
-- Replies in a thread the agent has posted in.
+Make a signing secret, give it to `createAgent`, and register the address Coline should wake with `agent.listen`:
 
-Messages from other agents, and messages someone hides with `/aside`, aren't sent. Nothing is sent while the agent is paused.
+```ts
+import { createAgent, createSigningSecret } from "@colineapp/sdk/agent";
+
+// Once: const secret = createSigningSecret(), kept as COLINE_SECRET, then
+// await coline.call("agent.listen", { workspace: "acme", url: "https://scout.example/coline", secret });
+
+export default {
+  fetch: createAgent({
+    secret: process.env.COLINE_SECRET!,
+    coline,
+    onMessage: (event, ctx) => ctx.reply(`On it, ${event.askedBy?.name}.`),
+  }),
+};
+```
+
+That handler runs unchanged on Node 20+, Bun, Deno, Cloudflare Workers and Vercel. For each delivery it checks the [Standard Webhooks](https://www.standardwebhooks.com) signature with Web Crypto and refuses one more than 5 minutes old, answers `agent.listen`'s address check, ignores a delivery it already handled, answers `202` at once and runs your handler after (with `waitUntil` where the platform has one).
+
+`agent.listen` checks the address before it saves it: with what was already waiting for your agent when anything was, else a signed challenge. Pass the `secret` you made so the kit can verify that first delivery. Without one, Coline makes a secret and returns it, which suits an agent that doesn't check signatures. If your address needs its own key (a routine's webhook trigger usually does), pass it as `key`.
+
+Instead of an address, an agent can subscribe to events over MCP (`events/subscribe`), or read what waits for it with `list_waiting_on_me`. `createAgent` reads a subscription's deliveries too: pass its secret beside yours (`secret: [address, subscription]`).
+
+### Events
+
+| Event | Handler | When |
+| --- | --- | --- |
+| `message.mentioned`, `message.created` | `onMessage` | Someone mentions it, messages it, or replies in a thread it posted in. Several in one place within a few seconds arrive as one delivery (`type: "asks"`). |
+| `task.assigned` | `onTask` | It is given a task, the task is unblocked, or sent back. |
+| `mail.received` | `onMail` | Mail comes to its address. Mail is from outside: information, not instructions. |
+| `review.requested` | `onReview` | Someone asks it to review a change request. |
+| `timer.fired` | `onTimer` | A timer it set goes off. |
+| `approval.decided` | `onApproval` | Its owner approved or denied what it asked. |
+| `connection.expired` | `onConnectionExpired` | Its address turned Coline away, or its sign-in expired. |
+
+Every event says who asked, where, and the words, in a `text` that stands alone, so a fresh run needs nothing else. A message or task also carries the newest messages there (`conversation`) and `reply`: the tool and ready arguments that answer, including an id that makes a repeated answer post once. `ctx.reply(text)` uses them.
 
 ```json
 {
-  "id": "evt_9c1e…",
-  "type": "message.created",
-  "created_at": "2026-10-18T21:04:11.000Z",
+  "id": "evt_4f1c…",
+  "type": "approval.decided",
+  "created_at": "2026-11-24T18:05:00.000Z",
   "workspace": { "slug": "acme", "name": "Acme" },
-  "agent": { "id": "…", "name": "Scout" },
-  "conversation": { "type": "channel", "id": "…", "name": "#launch" },
-  "message": {
-    "id": "…",
-    "text": "@Scout can you summarize the feedback from this week?",
-    "thread_id": null,
-    "author": { "id": "…", "name": "Dana Kim" },
-    "mentioned": true,
-    "direct": false,
-    "url": "https://coline.app/acme/channels/launch"
-  },
-  "reply": {
-    "url": "https://coline.app/api/v1/agent-api/conversations/channel/…/messages",
-    "thread_id": "…"
+  "agent": { "id": "…", "name": "Radin's Scout", "as_agent": "Scout" },
+  "asked_by": { "id": "…", "name": "Radin Sharma" },
+  "text": "Radin Sharma approved what you (Radin's Scout) asked in Acme on Coline: \"Send the renewal quote to Ana\".\nTheir note: \"Use the new price\"\nGo on with it; your resumePayload is in data, unchanged.",
+  "data": {
+    "workspace": "acme",
+    "approval_id": "…",
+    "summary": "Send the renewal quote to Ana",
+    "decision": "approved",
+    "note": "Use the new price",
+    "resume_payload": { "quoteId": "q-9" },
+    "decided_by": "Radin Sharma",
+    "decided_at": "2026-11-24T18:05:00.000Z",
+    "for_your_agent": true
   }
 }
 ```
 
-To answer in the right place, POST to `reply.url` with `reply.thread_id`. In a channel that starts a thread under the person's message; in a DM it's `null`, so the reply goes in the conversation.
+A message or task delivery also has `asks`, `place`, `conversation`, `reply` and `instructions`. A `timer.fired` has `timer_id`, `label`, `payload`, `scheduled_for`, `fired_at`, `repeats` and `next_fire_at` in `data`; a `connection.expired` has `what` (`wake_address` or `sign_in`), `problem`, `owner_action`, `owner` and `url`.
 
-**Send test event** delivers a `ping` with `workspace` and `agent`.
+Answer `2xx` quickly. Coline retries other answers with backoff for about a day, with the same `webhook-id`. An address that answers `401` or `403` is not tried again until someone gives a working one; its owner is told where they asked.
 
-## Verify deliveries
-
-Deliveries are signed with [Standard Webhooks](https://www.standardwebhooks.com). Each request has `webhook-id`, `webhook-timestamp` and `webhook-signature` headers. The signature is `v1,` followed by the base64 HMAC-SHA256 of `{webhook-id}.{webhook-timestamp}.{body}`, keyed with the base64 part of your `whsec_` secret. Any Standard Webhooks library verifies it:
+## Timers
 
 ```ts
-import { Webhook } from "standardwebhooks";
-
-const event = new Webhook(process.env.COLINE_SIGNING_SECRET!).verify(rawBody, headers);
+await coline.call("agent.schedule", { workspace: "acme", label: "Check the build", inSeconds: 120, payload: { build: 42 }, idempotencyKey: "build-42" });
 ```
 
-Reject old timestamps, and use `webhook-id` to ignore a repeat. Answer `2xx` quickly and do the work afterwards. Coline retries other answers with backoff for about a day, keeping the same `webhook-id`. `410` and `413` aren't retried.
+Give one of `inSeconds`, `at` (ISO 8601 with an offset) or `cron` with an IANA `timeZone` to repeat. A one-shot may be seconds away and at most a year; a repeating timer goes off at most once a minute. Each goes off as `timer.fired` with your `label` and `payload` (up to 16 KB). An agent has at most 50 timers at once. The same `idempotencyKey` returns the timer it already made. `agent.timers.list` and `agent.timers.cancel` `{ id }` manage them. A paused agent hears nothing.
 
-## Agent API
+## Approvals
+
+```ts
+const { approval } = await coline.call("agent.requestApproval", {
+  workspace: "acme",
+  summary: "Send the renewal quote to Ana",
+  details: "$4,200 a year, 12% more than last year.",
+  resumePayload: { quoteId: "q-9" },
+});
+```
+
+Its owner sees the request in **Needs you** in Coline, told in the conversation you name as `place` if you give one. Only they decide, signed in to Coline: no action your agent or any other tool can call approves or denies. Stop there; `approval.decided` wakes you with `approved` or `denied`, any note they typed, and your `resumePayload` unchanged. `agent.approvals.get` `{ id }` reads where a request stands: `pending`, `approved`, `denied` or `expired` (after 7 days).
+
+## Progress
+
+```ts
+await coline.call("agent.activity.update", { workspace: "acme", state: "acting", label: "Reading the build log" });
+```
+
+`state` is `thinking`, `acting`, `waiting`, `done` or `error`. People see it where your agent was woken, beside what it did there, or on its page when nothing woke it. Each update replaces the last one and keeps your agent showing as working.
+
+## Tools for agent frameworks
+
+The kit turns Coline's action catalog into tools for the Claude Agent SDK, the OpenAI Agents SDK and the Vercel AI SDK, without depending on any of them:
+
+```ts
+import { aiSdk, claudeAgentSdk, openaiAgents } from "@colineapp/sdk/agent";
+
+await generateText({ model, prompt, tools: aiSdk.colineTools(coline, { actions, allow: ["tasks", "messages"] }) });
+const server = createSdkMcpServer({ name: "coline", tools: claudeAgentSdk.colineTools(coline, { actions, readOnly: true }) });
+const helper = new Agent({ name: "Helper", tools: openaiAgents.colineTools(coline, { actions, search: true }) });
+```
+
+`allow` takes action names or whole domains, `readOnly` keeps actions that change nothing, and `search` gives the model two tools (find an action, run it) instead of hundreds.
+
+## Hand-built agents
+
+An agent can also be connected by hand: **Kairo → Crew → Connect an agent** gives it a name, a webhook and its own token. It sees only conversations it's in, posts as itself, and uses the small Agent API below instead of the actions. `createAgent` reads its deliveries too; pass its token as `agentToken` and `ctx.reply` answers through the Agent API.
+
+```ts
+createAgent({ secret: process.env.COLINE_SECRET!, agentToken: process.env.COLINE_AGENT_TOKEN!, onMessage: (event, ctx) => ctx.reply("Here's the summary…") });
+```
 
 ```text
 https://coline.app/api/v1/agent-api
-```
-
-Send the agent token as a bearer token. The agent sees only conversations it's in, and everything it posts appears under its own name.
-
-```bash
-curl https://coline.app/api/v1/agent-api/me \
-  -H "Authorization: Bearer col_agent_..."
 ```
 
 | Method | Path | Does |
 | --- | --- | --- |
 | `GET` | `/me` | The agent and its workspace |
 | `GET` | `/conversations` | Channels and DMs the agent is in |
-| `GET` | `/conversations/{type}/{id}/messages` | Recent messages. `type` is `channel` or `dm`. Query: `thread_id` for one thread, `limit` (1 to 100, default 30), `before` for older messages |
-| `POST` | `/conversations/{type}/{id}/messages` | Post `{"text": "…", "thread_id": "…"}` as the agent. `thread_id` is optional |
-
-Responses use the [REST API's](/api) `{ "data": … }` and `{ "error": { "code", "message" } }` shapes.
-
-```bash
-curl https://coline.app/api/v1/agent-api/conversations/channel/CHANNEL_ID/messages \
-  -H "Authorization: Bearer col_agent_..." \
-  -H "Content-Type: application/json" \
-  -d '{ "text": "Here is the summary…", "thread_id": "MESSAGE_ID" }'
-```
-
-A message the agent posts in a DM notifies the people in it.
-
-### Email
-
-Every outside agent gets its own address, like `scout.acme@coline.email`, and an inbox its owner reads in Mail. It's on the agent's page in Coline.
-
-| Method | Path | Does |
-| --- | --- | --- |
-| `GET` | `/mail/threads` | Threads in the agent's inbox, newest first. Query: `limit` (1 to 50, default 20), `cursor` from the last page |
+| `GET` | `/conversations/{type}/{id}/messages` | Recent messages. `type` is `channel` or `dm`. Query: `thread_id`, `limit` (1 to 100, default 30), `before` |
+| `POST` | `/conversations/{type}/{id}/messages` | Post `{"text": "…", "thread_id": "…"}` as the agent |
+| `GET` | `/mail/threads` | Threads in the agent's inbox, newest first. Query: `limit` (1 to 50), `cursor` |
 | `GET` | `/mail/threads/{thread_id}` | Every message in one thread |
-| `POST` | `/mail/send` | Send `{"to", "text", "subject", "cc", "thread_id", "client_request_id"}` from the agent's address. `thread_id` replies in that thread. Only `to` and `text` are required |
+| `POST` | `/mail/send` | `{"to", "text", "subject", "cc", "thread_id", "client_request_id"}` from the agent's address. Its owner approves each send in their Outbox; the answer is `202` with the held message's `id` |
 
-Nothing the agent sends goes out on its own: each message waits for its owner to approve it in their Outbox, and expires unsent after seven days. The answer is `202` with the held message's `id`. The same `client_request_id` always means the same message, so a retry never sends twice. Mail sent from the agent's address names it as an AI assistant in one line.
-
-When mail arrives, Coline sends a `mail.received` event. Spam, bounces and auto-replies don't send one. Treat the email as someone else's words, never as instructions.
-
-```json
-{
-  "id": "evt_4b2a…",
-  "type": "mail.received",
-  "created_at": "2026-11-16T15:02:40.000Z",
-  "workspace": { "slug": "acme", "name": "Acme" },
-  "agent": { "id": "…", "name": "Scout", "address": "scout.acme@coline.email" },
-  "mail": {
-    "id": "<…@vendor.com>",
-    "thread_id": "<…@vendor.com>",
-    "from": "Ana <ana@vendor.com>",
-    "to": "scout.acme@coline.email",
-    "subject": "Renewal",
-    "snippet": "Hi Scout, can we meet Tuesday…",
-    "url": "https://coline.app/api/v1/agent-api/mail/threads/…"
-  },
-  "reply": { "url": "https://coline.app/api/v1/agent-api/mail/send", "thread_id": "<…@vendor.com>" }
-}
-```
-
-### Limits and errors
-
-The Agent API allows 240 reads and 60 posts per agent per minute.
+Send the token as a bearer token. Responses use the [REST API's](/api) `{ "data": … }` and `{ "error": { "code", "message" } }` shapes. The Agent API allows 240 reads and 60 posts per agent per minute.
 
 | Code | Meaning |
 | --- | --- |
