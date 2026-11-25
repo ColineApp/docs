@@ -3,7 +3,7 @@ title: Installed apps from an assistant
 description: Three fixed tools reach every app installed for you, including ones published after you connected.
 ---
 
-Assistants keep a connector's tool list once they've read it, so an app installed or [published](/sdk/one-call) later never adds tools of its own. Instead, `https://mcp.coline.app/mcp` has three tools that reach every app you can use: the workspace's apps, and the ones installed just for you. Another person's own apps never appear, and naming one of their tools is refused as if it weren't there.
+Assistants keep a connector's tool list once they've read it, so an app installed or [published](/sdk/one-call) later never adds tools of its own. Instead, `https://mcp.coline.app/mcp` has three tools that reach every app you can use: the workspace's apps, and the ones installed just for you. Another person's own apps never appear, and naming one of their tools is refused as if it weren't there, for an admin too. An app that is suspended, turned off by its developer, or a paid app whose subscription ended doesn't appear either. Guests can't use installed apps.
 
 | Tool | Action | Scope |
 | --- | --- | --- |
@@ -83,6 +83,7 @@ An approval works once, for that exact input and that version of the app, and ex
 | Code | |
 | --- | --- |
 | `APP_TOOL_NOT_FOUND` | No app installed for you has that tool. Call `list_app_tools`. |
+| `GUEST_FORBIDDEN` | Guests can't use the workspace's installed apps. |
 | `VALIDATION_ERROR` | The input doesn't fit the tool's schema. |
 | `APP_TOOL_APPROVAL_INVALID` | The approval is pending, expired, used, or for a different call. Run without it to ask again. |
 | `APP_TOOL_VERSION_CHANGED` | The app was updated since you looked. Describe it again. |

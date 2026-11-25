@@ -71,7 +71,7 @@ export const github = defineEndpoint({
 });
 ```
 
-Set `email: true` and the endpoint also gets a mail address, `in.…@coline.email`. Each message reaches the same handler as a request with `method: "EMAIL"` and a JSON body: `from`, `to`, `subject`, `text`, `html`, `messageId` and `attachments` (`{ name, mimeType, size }`). `verifiedBy` is `"mail"` when the message passed its domain's DKIM or DMARC check, and `"none"` when it didn't; unverified mail is still delivered.
+Set `email: true` and the endpoint also gets a mail address, `in.…@coline.email`. Each message reaches the same handler as a request with `method: "EMAIL"` and a JSON body: `from`, `to`, `subject`, `text`, `html`, `messageId` and `attachments` (`{ name, mimeType, size }`). The request's `verifiedBy` is `"mail"` when the message passed its domain's DKIM or DMARC check, so `from` isn't forged, and `"none"` when it didn't; unverified mail is still delivered. A verified sender is still anyone: check `from` before acting on a message.
 
 ```ts
 export const inbox = defineEndpoint({
@@ -80,8 +80,9 @@ export const inbox = defineEndpoint({
   email: true,
   handle: async ({ request, json }) => {
     if (request.method === "EMAIL") {
-      const mail = json<{ from: string; subject: string; text: string; verifiedBy: "mail" | "none" }>();
-      // ...
+      const mail = json<{ from: string; subject: string; text: string }>();
+      if (request.verifiedBy !== "mail") return { status: 200 }; // the sender's domain didn't vouch for it
+      // ... act on mail, after checking mail.from
     }
     return { status: 200 };
   },

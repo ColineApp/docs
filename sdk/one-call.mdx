@@ -7,30 +7,13 @@ description: Send an app's source and it's in your workspace, just for you. No n
 
 ## Send the files
 
-One file is enough. A file that only computes can export a tool on its own:
+One file is enough. Tools can be exported on their own, and they may keep data with `coline.storage.kv`: Coline wraps them into an app with its own store.
 
-```ts title="tip.ts"
+```ts title="standup.ts"
 import { defineTool } from "@colineapp/sdk/app";
 import { z } from "zod";
 
-export default defineTool({
-  name: "tips.split",
-  description: "Splits a bill with a tip between people.",
-  input: z.object({ total: z.number().positive(), people: z.number().int().min(1), tipPercent: z.number().min(0).default(18) }),
-  effect: "read",
-  execute: async ({ total, people, tipPercent }) => ({
-    output: { each: Math.round((total * (1 + tipPercent / 100) * 100) / people) / 100 },
-  }),
-});
-```
-
-An app that keeps data or reads Coline names its permissions, so it exports `defineApp`:
-
-```ts title="app.config.ts"
-import { defineApp, defineTool } from "@colineapp/sdk/app";
-import { z } from "zod";
-
-const addEntry = defineTool({
+export const addEntry = defineTool({
   name: "standup.add_entry",
   description: "Adds your standup entry for today.",
   input: z.object({ text: z.string().min(1).max(500) }),
@@ -43,7 +26,7 @@ const addEntry = defineTool({
   },
 });
 
-const listEntries = defineTool({
+export const listEntries = defineTool({
   name: "standup.list_entries",
   description: "Lists today's standup entries.",
   input: z.object({}),
@@ -52,13 +35,33 @@ const listEntries = defineTool({
     output: { entries: ((await coline.storage.kv.get(new Date().toISOString().slice(0, 10))) as string[] | null) ?? [] },
   }),
 });
+```
+
+Publish it with `key: "standup"` and `name: "Standup"` (or leave the key out: it is the tools' common prefix).
+
+When the app reads or changes Coline, or runs on a schedule, export `defineApp` and name what it needs:
+
+```ts title="app.config.ts"
+import { defineApp, defineTool } from "@colineapp/sdk/app";
+import { z } from "zod";
+
+const openTasks = defineTool({
+  name: "triage.open_tasks",
+  description: "Counts my open tasks on a board.",
+  input: z.object({ taskboardId: z.string() }),
+  effect: "read",
+  execute: async ({ taskboardId }, { coline }) => {
+    const { tasks } = await coline.actions.tasks.list({ taskboardId });
+    return { output: { open: tasks.length } };
+  },
+});
 
 export default defineApp({
-  key: "standup",
-  name: "Standup",
-  description: "Collects each person's standup.",
-  permissions: ["storage.app"],
-  tools: [addEntry, listEntries],
+  key: "triage",
+  name: "Triage",
+  description: "Keeps an eye on my boards.",
+  permissions: ["taskboards.read"],
+  tools: [openTasks],
 });
 ```
 
@@ -68,8 +71,9 @@ The call:
 POST /api/v1/actions/apps.publish
 {
   "workspace": "acme",
-  "files": { "app.config.ts": "import { defineApp, defineTool } from ..." },
-  "entry": "app.config.ts"
+  "files": { "standup.ts": "import { defineTool } from ..." },
+  "key": "standup",
+  "name": "Standup"
 }
 ```
 
@@ -90,7 +94,7 @@ Publishing again with the same key makes a new version (`0.0.1`, `0.0.2`, …) a
 
 ## What it can do, and what waits
 
-What stays inside the workspace is granted at once: the app's own storage, drive, jobs, tools, commands and events, and the Coline access the caller already has. An assistant's app never gets more than the assistant's own connection holds.
+What stays inside the workspace is granted at once: the app's own storage, drive, jobs, tools, commands and events, and the Coline access the caller already has. An assistant's app never gets more than the assistant's own connection holds, and a `coline-app` sign-in holds only the right to publish, so everything else an app published from a terminal asks for waits for you.
 
 Every door to the outside waits for the person, whoever publishes:
 
@@ -145,7 +149,9 @@ npx coline-app login      # once
 npx coline-app publish    # from the app's folder
 ```
 
-It sends `app.config.ts` (or `--entry <file>`), `main.tsx` and every file they import from the folder, and prints where the app is, its tools, what it can do and what waits, with the link. `--json` prints the answer as `{ ok, data }`. `--key` and `--name` are for a file that exports tools.
+Any member can sign in and publish; signing in only asks to publish apps just for you in the workspace you pick (an admin also gets to manage its apps and sites). It sends `app.config.ts` (or `--entry <file>`), `main.tsx` and every file they import from the folder, and prints where the app is, its tools, what it can do and what waits, with the link. `--json` prints the answer as `{ ok, data }`. `--key` and `--name` are for a file that exports tools.
+
+It sends only ordinary files inside the app's folder: never a file reached through a link, anything whose path has a part starting with a dot (`.env.json`, `.coline/`) or `__coline`, an absolute import, or a file that isn't text. Publishing is always a signed-in person's, so it takes no `--api-key`.
 
 Which command:
 

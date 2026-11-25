@@ -39,7 +39,7 @@ npx coline-app login                     # opens a browser; pick the workspace
 npx coline-app deploy --name my-site     # my-site.coline.space
 ```
 
-`login` opens Coline in your browser, where you pick a workspace you administer and allow access. On a machine without a browser, such as over SSH, it prints a code instead: open `coline.app/device` on any device, enter the code and approve. Pass `--device` to choose that yourself, and `--workspace <slug>` to preselect the workspace. The sign-in is saved in your user config directory (`~/.config/coline/credentials.json`, readable only by you) and renews itself. `npx coline-app whoami` shows who and which workspace commands act as; `npx coline-app logout` signs out and revokes it.
+`login` opens Coline in your browser, where you pick a workspace and allow access. Deploying needs a workspace you administer; in one where you're a member, the sign-in can only publish apps just for you (`coline-app publish`). On a machine without a browser, such as over SSH, it prints a code instead: open `coline.app/device` on any device, enter the code and approve. Pass `--device` to choose that yourself, and `--workspace <slug>` to preselect the workspace. The sign-in is saved in your user config directory (`~/.config/coline/credentials.json`, readable only by you) and renews itself. `npx coline-app whoami` shows who and which workspace commands act as; `npx coline-app logout` signs out and revokes it.
 
 `--name` picks the address on the first deploy. Reserved and taken names fail with `SITE_SLUG_TAKEN` or `SITE_SLUG_INVALID`.
 
