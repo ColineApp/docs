@@ -29,11 +29,20 @@ In Cursor you can also use the one-click link:
 
 You can see and disconnect every connected app under **Settings → Account → Connections → Apps with access**. Disconnecting stops its tokens and its event subscriptions at once.
 
+## Open to every client
+
+Any assistant, coding tool or app that speaks MCP can connect. Coline keeps no list of approved clients, and one it has never heard of works exactly like one it knows.
+
+- **What it can do** is decided by your access in Coline and the permissions you approve. Nothing else. Every client that registers itself gets the same permissions and the same tools, in the same order.
+- **The same limits for everyone.** 200 reads and 40 writes a minute, counted for you in each workspace and shared by every app and assistant you connect. Each request has a 30-second deadline. One IP address can register 30 clients an hour. See [rate limits](/api/rate-limits).
+- **No charge for calls.** Coline doesn't bill MCP or API calls. Something that runs AI, like summarizing a meeting, counts the same as when you do it in Coline.
+- **What being known changes.** Coline knows some clients by name, like Claude Code and Grok Bot, and shows that name instead of the one the client registered. Coding tools it knows, like Claude Code, Codex and Cursor, work as you, with their name on what they do. Any other client joins your workspaces as your assistant, named for you ("Ada's Acme Helper") and only visible to you until you share it. An assistant can also have its own address to hear when it's mentioned, and you can pause it. Either way it has your access and nothing more.
+
 ## Authentication
 
 - OAuth 2.1 with PKCE (S256).
-- Clients register with [dynamic client registration](https://www.rfc-editor.org/rfc/rfc7591) at `https://mcp.coline.app/register`, or use a [client ID metadata document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/) as their `client_id`.
-- An unauthenticated request gets `401` with a `WWW-Authenticate` header pointing to `https://mcp.coline.app/.well-known/oauth-protected-resource/mcp`. Follow it to the authorization server metadata at `https://mcp.coline.app/.well-known/oauth-authorization-server`, also served as `/.well-known/openid-configuration`.
+- Clients register with [dynamic client registration](https://www.rfc-editor.org/rfc/rfc7591) at `https://coline.app/api/v1/oauth/register`, or use a [client ID metadata document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/) as their `client_id`.
+- An unauthenticated request gets `401` with a `WWW-Authenticate` header pointing to `https://mcp.coline.app/.well-known/oauth-protected-resource/mcp`. Follow it to the authorization server metadata at `https://coline.app/.well-known/oauth-authorization-server`, also served as `/.well-known/openid-configuration`.
 - Every authorization response, errors included, carries `iss` ([RFC 9207](https://www.rfc-editor.org/rfc/rfc9207)).
 - `openid`, `profile` and `email` are supported. `https://mcp.coline.app/userinfo` returns the person's `email` and `email_verified`.
 - `login_hint` pre-fills Coline's sign-in.

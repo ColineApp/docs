@@ -13,6 +13,14 @@ There are five ways to work with Coline from code. They share one permission mod
 | [Tab](/api/tab) | Add Coline's inline completions to an editor | API key with `ai.invoke` |
 | [App SDK](/sdk) | Build an app or site that adds tools, file types and screens to a workspace | `npx coline-app login`, or an API key with `apps.write` in CI |
 
+## Open to every client
+
+- **Anyone can connect.** Any assistant, coding tool or app that speaks MCP or calls the API can connect, whether Coline knows it or not. There's no list of approved clients.
+- **Your permission decides.** What a client can do comes from your access in Coline and the permissions you approve, the same for every client.
+- **The same limits for everyone.** Every client gets the same [rate limits](/api/rate-limits). A client Coline knows gets no more.
+- **No charge for calls.** Coline doesn't bill MCP or API calls. Credits pay only for AI.
+- **Being known changes the name.** Coline shows the names of clients it knows, and coding tools it knows work as you. See [open to every client](/api/mcp#open-to-every-client).
+
 ## The developer console
 
 The console at [coline.app/developers/console](https://coline.app/developers/console) is where you manage credentials and usage for a workspace:
@@ -21,7 +29,7 @@ The console at [coline.app/developers/console](https://coline.app/developers/con
 - **OAuth clients:** register apps that sign people in with Coline, with their redirect URLs.
 - **Installed apps:** configure apps installed in the workspace.
 - **Request logs:** recent requests with status codes and timings.
-- **Credits:** the workspace's prepaid API credit balance, used by Tab and other metered calls.
+- **Credits:** the workspace's prepaid API credit balance, used only for AI: Tab, the AI completions API and apps' AI jobs.
 - **Tab playground:** try Tab completions before wiring them into an editor.
 
 Only workspace owners and admins can create API keys and OAuth clients.
