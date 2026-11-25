@@ -19,7 +19,7 @@ The board is --board, else this repository's tasks.board, else yours: set it onc
 coline tasks add <title…> [flags]
 ```
 
-**Built into coline.** It isn't one action: what it does is above.
+**Built into coline.** · **Calls** `taskboards.list`, `account.profile`, `people.find`, `tasks.create` · **Effect** write · **Can wait for your approval** no
 
 | Flag | What it does |
 | --- | --- |
@@ -45,7 +45,7 @@ Show the task to do now: for a person, the first of your open tasks, soonest due
 coline tasks next [flags]
 ```
 
-**Built into coline.** It isn't one action: what it does is above.
+**Built into coline.** · **Calls** `tasks.agent.next`, `tasks.listMine`, `tasks.agent.take` · **Effect** write · **Can wait for your approval** no
 
 | Flag | What it does |
 | --- | --- |
@@ -67,7 +67,7 @@ Open a task's title and description in your editor (the one set with `coline con
 coline tasks edit <task> [flags]
 ```
 
-**Built into coline.** It isn't one action: what it does is above.
+**Built into coline.** · **Calls** `tasks.resolve`, `taskboards.list`, `tasks.get`, `tasks.update` · **Effect** write · **Can wait for your approval** no
 
 | Flag | What it does |
 | --- | --- |

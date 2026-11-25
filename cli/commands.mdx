@@ -89,7 +89,19 @@ coline api GET /api/v1/me/workspaces
 
 ## Links and names
 
-`coline open mail` opens a part of Coline, and `coline open <link>` any link. Commands made for the terminal take the names the app shows, like `coline tasks edit ENG-42`.
+`coline open mail` opens a part of Coline, `coline open <link>` any link, and `coline open ENG-42`, `coline open '#general'` or `coline open @ada` a task, a channel or a person. Commands made for the terminal take the names the app shows, like `coline tasks edit ENG-42`.
+
+## Apps, sites, Upstream and computers
+
+Coline's other command lines run through `coline` with the same sign-in:
+
+| Command | What it runs |
+| --- | --- |
+| `coline apps create`, `dev`, `push`, `publish` and `coline sites deploy` | `coline-app`, which builds apps and sites |
+| `coline upstream <anything>` | `upstream`, Upstream's command line. `coline auth login` signs it in too |
+| `coline computers up`, `down`, `screen` | `coline-computer`, which connects this computer to your account |
+
+When `upstream` or `coline-computer` isn't installed, coline prints the command that installs it.
 
 ## Settings
 

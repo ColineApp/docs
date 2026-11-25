@@ -9,50 +9,52 @@ Sheets: export, import and every sheets action. Every `coline sheets` command, 3
 
 ## sheets export
 
-Print every row of a sheet's table as CSV (with a header row of column names) or as JSON lines, one object per row. Name the sheet by its link, its id or its title.
-
-Columns Coline computes (formulas, lookups, rollups) aren't stored with the rows, so they are left out; the command says which.
+A sheet's table as the web app exports it: through the table's view (its filters, sorting and hidden columns), with formula columns computed. Lookup and rollup columns hold what the web app's export holds. To stdout, or to a file with -o (its extension picks the format). xlsx holds every table unless --table names one. Name the sheet by its link, its id or its title.
 
 ```text
 coline sheets export <sheet> [flags]
 ```
 
-**Built into coline.** It isn't one action: what it does is above.
+**Built into coline.** · **Calls** `sheets.list`, `sheets.open`, `GET /api/workspaces/[workspaceSlug]/sheets/[sheetId]/export` · **Effect** read, changes nothing · **Can wait for your approval** no
 
 | Flag | What it does |
 | --- | --- |
 | `--table <name>` | The table to export; default: the one the sheet opens on. |
-| `--format <format>` | csv (default) or jsonl; a .jsonl output file picks jsonl. One of `csv`, `jsonl`. |
-| `-o, --output <file>` | Write to this file, inside the current folder, instead of stdout. |
+| `--format <format>` | csv (default), xlsx, json or jsonl; default: from -o's extension. One of `csv`, `xlsx`, `json`, `jsonl`. |
+| `-o, --output <path>` | Save to this file (or into this folder), inside the current folder; - is stdout. |
+| `--force` | Replace a file that is already there. |
 
 ```bash
 coline sheets export 'Hiring pipeline' > hiring.csv
-coline sheets export https://coline.app/acme/sheets/9f2c… --table Candidates -o candidates.jsonl
-coline sheets export 9f2c… --json --fields Name,Stage
+coline sheets export https://coline.app/acme/sheets/9f2c… -o hiring.xlsx
+coline sheets export 9f2c… --table Candidates --json --fields Name,Stage
 ```
 
 ## sheets import
 
-Add rows to a sheet's table from a CSV file (its first row names the columns) or JSON lines (one object per row). Columns are matched by name; case doesn't matter. A column the table doesn't have is an error unless you pass --ignore-unknown.
+Add rows to a sheet's table from CSV, TSV, JSON, JSON lines or xlsx, as the web app imports them; nothing in the sheet is changed or removed. Columns are matched by name; case doesn't matter. For CSV and JSON lines, a column the table doesn't have is an error unless you pass --add-columns (the table gets it) or --ignore-unknown (it is left out); other formats add the columns the table lacks.
 
-It only adds rows: nothing in the sheet is changed or removed. --dry-run says how many rows and which columns, and adds nothing.
+--new-table adds the file as a new table; --new \<file\> makes a new sheet named after the file. --dry-run says how many rows and which columns, and adds nothing.
 
 ```text
-coline sheets import <sheet> <file|-> [flags]
+coline sheets import <sheet> <file|->  |  --new <file> [flags]
 ```
 
-**Built into coline.** It isn't one action: what it does is above.
+**Built into coline.** · **Calls** `sheets.list`, `sheets.open`, `POST /api/workspaces/[workspaceSlug]/sheets/[sheetId]/import`, `POST /api/workspaces/[workspaceSlug]/sheets/import` · **Effect** write · **Can wait for your approval** no
 
 | Flag | What it does |
 | --- | --- |
 | `--table <name>` | The table to add to; default: the one the sheet opens on. |
-| `--format <format>` | csv or jsonl; default: from the file's extension, or what stdin looks like. One of `csv`, `jsonl`. |
+| `--new-table` | Add the file as a new table in the sheet. |
+| `--new` | Make a new sheet from the file. |
+| `--format <format>` | The file's format; default: from its extension, or what stdin looks like. One of `csv`, `tsv`, `json`, `jsonl`, `xlsx`. |
+| `--add-columns` | Add columns the table doesn't have. |
 | `--ignore-unknown` | Leave out columns the table doesn't have, or that Coline fills itself. |
 
 ```bash
 coline sheets import 'Hiring pipeline' candidates.csv
 coline sheets import 9f2c… rows.jsonl --table Leads --dry-run
-some-report | coline sheets import 'Weekly numbers' - --ignore-unknown
+coline sheets import --new budget.xlsx
 ```
 
 ## sheets agent-column fill
