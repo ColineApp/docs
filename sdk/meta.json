@@ -1,4 +1,4 @@
 {
   "title": "App SDK",
-  "pages": ["index", "one-call", "runtime", "capabilities", "ui", "full-stack", "hosting", "publishing", "reference"]
+  "pages": ["index", "one-call", "runtime", "capabilities", "ui", "chat", "full-stack", "hosting", "publishing", "reference"]
 }
