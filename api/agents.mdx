@@ -30,7 +30,6 @@ import { createAgent, createSigningSecret } from "@colineapp/sdk/agent";
 export default {
   fetch: createAgent({
     secret: process.env.COLINE_SECRET!,
-    coline,
     onMessage: (event, ctx) => ctx.reply(`On it, ${event.askedBy?.name}.`),
   }),
 };
@@ -118,14 +117,20 @@ onMessage: (event, ctx) => ctx.progress("acting", "Reading the build log"),
 The kit turns Coline's action catalog into tools for the Claude Agent SDK, the OpenAI Agents SDK and the Vercel AI SDK, without depending on any of them:
 
 ```ts
-import { aiSdk, claudeAgentSdk, openaiAgents } from "@colineapp/sdk/agent";
+// Vercel AI SDK
+import { colineTools } from "@colineapp/sdk/agent/ai-sdk";
+await generateText({ model, prompt, tools: colineTools() });
 
-await generateText({ model, prompt, tools: aiSdk.colineTools(coline, { actions, allow: ["tasks", "messages"] }) });
-const server = createSdkMcpServer({ name: "coline", tools: claudeAgentSdk.colineTools(coline, { actions, readOnly: true }) });
-const helper = new Agent({ name: "Helper", tools: openaiAgents.colineTools(coline, { actions, search: true }) });
+// Claude Agent SDK
+import { colineTools } from "@colineapp/sdk/agent/claude-agent-sdk";
+const server = createSdkMcpServer({ name: "coline", tools: colineTools({ readOnly: true }) });
+
+// OpenAI Agents SDK
+import { colineTools } from "@colineapp/sdk/agent/openai-agents";
+const helper = new Agent({ name: "Helper", tools: colineTools({ allow: ["tasks", "messages"] }) });
 ```
 
-`allow` takes action names or whole domains, `readOnly` keeps actions that change nothing, and `search` gives the model two tools (find an action, run it) instead of hundreds.
+With no options the tools cover every action, called with the sign-in the client finds, and the model gets two tools (find an action, run it) instead of hundreds. `allow` takes action names or whole domains and gives one tool per action; `readOnly` keeps actions that change nothing; `coline` passes your own client.
 
 ## Hand-built agents
 
