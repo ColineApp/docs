@@ -397,8 +397,8 @@ coline crew goals create [flags]
 | --- | --- |
 | `--title <text>` | What the goal is called. Required. |
 | `--kind <text>` | goal: work toward an outcome; tracking: keep watch on something. Required. One of `tracking`, `goal`. |
-| `--success-criteria <text>` | What done looks like, or what to watch for. Required. |
-| `--notify-rule <text>` | When the crew member should tell you. Required. |
+| `--success-criteria <text>` | What done looks like, or what to watch for. Leave out for a goal with no end; the crew member writes it on its first turn. Default . |
+| `--notify-rule <text>` | When the crew member should tell you. Leave out and the crew member writes it. Default . |
 | `--agent-user-id <id>` | The crew member who works on it, by its user id (crew.list). Required. |
 | `--end-at <text>` | When it ends. Leave out or null for no end. |
 | `--daily-digest-doc-id <id>` | A private doc of yours for a daily digest, or null. |
@@ -408,8 +408,8 @@ coline crew goals create [flags]
 | `--input <file>` | Read the input as JSON from a file; - reads stdin. |
 
 ```bash
-coline crew goals create -w acme --title "…" --kind tracking --success-criteria "…" --notify-rule "…" --agent-user-id <agent-user-id>
-coline crew goals create -w acme --json '{"title":"…","kind":"tracking","successCriteria":"…","notifyRule":"…","agentUserId":"<agent-user-id>"}' --fields id
+coline crew goals create -w acme --title "…" --kind tracking --agent-user-id <agent-user-id>
+coline crew goals create -w acme --json '{"title":"…","kind":"tracking","agentUserId":"<agent-user-id>"}' --fields id
 ```
 
 ## crew goals get
@@ -571,8 +571,8 @@ coline crew goals plan update [flags]
 | `--position <number>` | Its place in the plan, from 0. Required. |
 | `--state <text>` | Where the step is. Required. One of `todo`, `working`, `done`, `blocked`, `skipped`. |
 | `--status-text <text>` | A short status line, or null. Required. |
-| `--owner-kind <text>` | Who does it. Required. One of `coordinator`, `helper`, `person`. |
-| `--owner-id <id>` | The helper's or person's id, or null for the coordinator. Required. |
+| `--owner-kind <text>` | Who does it. Required. One of `coordinator`, `helper`, `person`, `thread`. |
+| `--owner-id <id>` | The helper's or person's id, a Code thread's id for thread, or null for the coordinator. Required. |
 | `--input <file>` | Read the input as JSON from a file; - reads stdin. |
 
 ```bash
@@ -596,8 +596,8 @@ coline crew goals update [flags]
 | `--version <number>` | The goal's version from crew.goals.get; an edit on an older version is refused. Required. |
 | `--title <text>` | What the goal is called. Required. |
 | `--kind <text>` | goal: work toward an outcome; tracking: keep watch on something. Required. One of `tracking`, `goal`. |
-| `--success-criteria <text>` | What done looks like, or what to watch for. Required. |
-| `--notify-rule <text>` | When the crew member should tell you. Required. |
+| `--success-criteria <text>` | What done looks like, or what to watch for. Leave out for a goal with no end; the crew member writes it on its first turn. Default . |
+| `--notify-rule <text>` | When the crew member should tell you. Leave out and the crew member writes it. Default . |
 | `--agent-user-id <id>` | The crew member who works on it, by its user id (crew.list). Required. |
 | `--end-at <text>` | When it ends. Leave out or null for no end. |
 | `--daily-digest-doc-id <id>` | A private doc of yours for a daily digest, or null. |
@@ -606,8 +606,8 @@ coline crew goals update [flags]
 | `--input <file>` | Read the input as JSON from a file; - reads stdin. |
 
 ```bash
-coline crew goals update -w acme --goal-id <goal-id> --version 10 --title "…" --kind tracking --success-criteria "…" --notify-rule "…" --agent-user-id <agent-user-id>
-coline crew goals update -w acme --json '{"goalId":"<goal-id>","version":"10","title":"…","kind":"tracking","successCriteria":"…","notifyRule":"…","agentUserId":"<agent-user-id>"}' --fields id
+coline crew goals update -w acme --goal-id <goal-id> --version 10 --title "…" --kind tracking --agent-user-id <agent-user-id>
+coline crew goals update -w acme --json '{"goalId":"<goal-id>","version":"10","title":"…","kind":"tracking","agentUserId":"<agent-user-id>"}' --fields id
 ```
 
 ## crew goals wakes create
@@ -1611,8 +1611,8 @@ coline crew thread-work plan update [flags]
 | `--position <number>` | Its place in the plan, from 0. Required. |
 | `--state <text>` | Where the step is. Required. One of `todo`, `working`, `done`, `blocked`, `skipped`. |
 | `--status-text <text>` | A short status line, or null. Required. |
-| `--owner-kind <text>` | Who does it. Required. One of `coordinator`, `helper`, `person`. |
-| `--owner-id <id>` | The helper's or person's id, or null for the coordinator. Required. |
+| `--owner-kind <text>` | Who does it. Required. One of `coordinator`, `helper`, `person`, `thread`. |
+| `--owner-id <id>` | The helper's or person's id, a Code thread's id for thread, or null for the coordinator. Required. |
 | `--input <file>` | Read the input as JSON from a file; - reads stdin. |
 
 ```bash
