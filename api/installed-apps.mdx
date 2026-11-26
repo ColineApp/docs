@@ -58,7 +58,7 @@ The input is checked against the tool's schema first. The app runs as you, with 
 
 ### Approval
 
-A tool that changes something may need your approval first. It follows your [permission mode](/kairo/overview#permission-modes): in **Ask** mode every tool that writes asks; otherwise writes run, and tools that delete or reach outside Coline still ask. A read tool never asks. When it asks, nothing has run:
+A tool that changes something may need your approval first. It follows your [permission mode](/kairo/overview#permission-modes): writes run, and a tool that deletes or reaches outside Coline can still ask unless you chose **Full access**. A read tool never asks. When it asks, nothing has run:
 
 ```json
 {
