@@ -249,6 +249,8 @@ Send a request to a path under /api/ with your sign-in and print the answer. For
 
 GET fields become query parameters; other methods send them as a JSON body. DELETE needs --confirm. --page-all follows nextCursor.
 
+An agent profile can't use it: it works through coline's commands and `coline do`.
+
 ```text
 coline api <METHOD> <path> [flags]
 ```

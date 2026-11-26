@@ -121,7 +121,7 @@ coline crew channels lead update -w acme --json '{"channelId":"<channel-id>","ag
 
 ## crew channels set-paused
 
-Pauses or resumes every crew member in one channel; while paused, a mention gets a private note instead. Channel managers.
+Pauses every crew member in one channel; while paused, a mention gets a private note instead. Letting them work there again is done in Coline, not from a terminal. Channel managers.
 
 ```text
 coline crew channels set-paused [flags]
@@ -231,7 +231,7 @@ coline crew computers terminate -w acme --json '{"memberUserId":"<member-user-id
 
 ## crew control
 
-Pauses or resumes every crew member in the workspace at once. Agent managers only.
+Pauses every crew member in the workspace at once. Resuming them is done in Coline, not from a terminal. Agent managers only.
 
 ```text
 coline crew control [flags]
@@ -363,7 +363,7 @@ coline crew get -w acme --json '{"agentUserId":"<agent-user-id>"}' --fields id
 
 ## crew goals control
 
-Pauses, resumes, cancels, completes or fails a goal.
+Pauses, cancels, completes or fails a goal. Resuming one is done in Coline, not from a terminal.
 
 ```text
 coline crew goals control [flags]
@@ -1012,7 +1012,7 @@ coline crew preferences update -w acme --json '{"enabled":"true","dailyDigestDoc
 
 ## crew routines control
 
-Pauses or resumes a routine, or runs it now.
+Pauses a routine or runs it now. Resuming one is done in Coline, not from a terminal.
 
 ```text
 coline crew routines control [flags]
@@ -1279,7 +1279,7 @@ coline crew runs signal -w acme --json '{"action":"stop","containerType":"channe
 
 ## crew set-status
 
-Pauses a crew member, which stops its routines and clears it as a channel lead, or resumes it. Its owner, admins and agent managers.
+Pauses a crew member, which stops its routines and clears it as a channel lead. Resuming one is done in Coline, not from a terminal. Its owner, admins and agent managers.
 
 ```text
 coline crew set-status [flags]
@@ -1340,7 +1340,7 @@ coline crew stop-everything -w acme --json '{}' --fields id
 
 ## crew thread-work control
 
-Pauses, resumes, cancels, completes or fails the work a crew member is doing in a thread.
+Pauses, cancels, completes or fails the work a crew member is doing in a thread. Resuming it is done in Coline, not from a terminal.
 
 ```text
 coline crew thread-work control [flags]

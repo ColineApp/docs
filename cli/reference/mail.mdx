@@ -894,7 +894,7 @@ coline mail invites respond -w acme --json '{"inviteId":"<invite-id>","action":"
 
 ## mail jobs control
 
-Pauses, resumes or stops a crew job, takes it over (the thread is the person's again), or gives it to another crew member.
+Pauses, resumes or stops a crew job, takes it over (the thread is the person's again), or gives it to another crew member. From the command line it can't be resumed: that is done in Coline.
 
 ```text
 coline mail jobs control [flags]
@@ -1786,7 +1786,7 @@ coline mail vacation get -w acme --json '{"accountId":"<account-id>"}' --fields 
 
 ## mail vacation set
 
-Turns an account's out-of-office reply on or off, with its message and dates.
+Turns an account's out-of-office reply on or off, with its message and dates. From the command line it can only be turned off: turning it on is done in Coline.
 
 It reaches people outside Coline right away.
 
