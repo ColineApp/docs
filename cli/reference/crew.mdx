@@ -1718,7 +1718,7 @@ coline crew tools list -w acme --json '{"agentUserId":"<agent-user-id>"}' --fiel
 
 ## crew update
 
-Changes a crew member's name, avatar, brief, voice, model, reply mode or what it runs on. Give only what changes.
+Changes a crew member's name, avatar, brief, voice, model, reply mode, what it runs on, or who it is for. Give only what changes.
 
 ```text
 coline crew update [flags]
@@ -1729,7 +1729,7 @@ coline crew update [flags]
 | Flag | What it does |
 | --- | --- |
 | `--agent-user-id <id>` | The crew member's id (its user id), from crew.list or agents.list. Required. |
-| `--scope <text>` | Must match who it is for now; to change that, make a new crew member. One of `workspace`, `personal`. |
+| `--scope <text>` | personal: just for its owner (it leaves channels and works on its owner's computer). workspace: for the team, done in Coline, not from a terminal. One of `workspace`, `personal`. |
 | `--name <text>` | Its new name, up to 32 characters; not Kairo. |
 | `--avatar <text>` | A preset avatar as shape:colour. Shapes: round, blob, square, pill, triangle, hexagon, cloud, drop. Colours: black, brown, red, orange, amber, green, teal, blue, purple, pink, gray. |
 | `--brief <text>` | What it does and how. |

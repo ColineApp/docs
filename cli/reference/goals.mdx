@@ -55,6 +55,8 @@ coline goals share -w acme --json '{"goalId":"<goal-id>","visibility":"private"}
 
 Starts a goal from Coline Code with one message. Kairo runs it unless someone else is named; its threads go to the given project when none is named.
 
+Set mentions with --json '\{…\}' or --input.
+
 ```text
 coline goals start [flags]
 ```
@@ -70,6 +72,7 @@ coline goals start [flags]
 | `--thread-model <text>` | What a new thread of the goal runs on: any model Code offers a thread. Left out: the runner's usual. |
 | `--thread-reasoning <text>` | The threads' effort, one of the chosen model's own levels. |
 | `--model <text>` | The runner's model for this goal's own turns. Left out: the runner's usual. |
+| `--reasoning <text>` | The runner's effort, one of its model's own levels. Left out: the model's default. |
 | `--attachment-file-ids <list>` | Files in the person's Drive that the first message carries. |
 | `--input <file>` | Read the input as JSON from a file; - reads stdin. |
 
