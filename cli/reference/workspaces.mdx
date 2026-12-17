@@ -9,7 +9,7 @@ Every `coline workspaces` command, 3 in all.
 
 ## workspaces create
 
-Creates a team workspace the person owns: tasks, docs, notes, sheets, mail, calendar and messages for a team or project. It starts a free 14-day trial with no card; if the person already used their trial, the result has a checkout link they open to pay. Use it when the person asks for a new workspace, or has only their personal one and wants to work with a team. Pass the returned slug as `workspace` to every other action.
+Creates a team workspace the person owns: tasks, docs, notes, sheets, mail, calendar and messages for a team or project. The result has a checkout link: give it to the person, and the workspace opens once they pay there. There is no free trial; a person's first team workspace on monthly billing costs less for its first month. Use it when the person asks for a new workspace, or has only their personal one and wants to work with a team. Once it is open, pass the returned slug as `workspace` to every other action.
 
 ```text
 coline workspaces create [flags]
@@ -20,10 +20,10 @@ coline workspaces create [flags]
 | Flag | What it does |
 | --- | --- |
 | `--name <text>` | Required. |
-| `--seat-count <number>` | Seats to start with; a trial grows seats as people join. Default 1. |
+| `--seat-count <number>` | Seats to start with, one per person; more can be added later. Default 1. |
 | `--billing-interval <text>` | Default month. One of `month`, `year`. |
 | `--plan-key <text>` | Always the Team plan; the retired values workspace and workspace\_ai also start Team. Default team. One of `team`, `workspace`, `workspace_ai`. |
-| `--trial` | Start the free trial (no card). False opens checkout. Default true. |
+| `--trial` | Ignored: free trials ended, and every new workspace opens through checkout. Default true. |
 | `--input <file>` | Read the input as JSON from a file; - reads stdin. |
 
 ```bash
