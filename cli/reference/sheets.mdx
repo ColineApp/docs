@@ -301,7 +301,7 @@ coline sheets comments update -w acme --json '{"sheetId":"<sheet-id>","commentId
 
 Creates a sheet (a tracker, list or table) with typed columns and optional rows, shown to the person as it fills. Rows are cell values keyed by column name.
 
-Set columns, rows with --json '\{…\}' or --input.
+Set columns, rows, views with --json '\{…\}' or --input.
 
 ```text
 coline sheets create [flags]
@@ -339,6 +339,7 @@ coline sheets get [flags]
 | `--sheet-id <id>` | Sheet id from search, fetch or create\_sheet. Required. |
 | `--table-id <id>` | A table in the sheet; default: the one it opens on. |
 | `--row-limit <number>` |  |
+| `--after <text>` | Continue a table using its tableId and nextCursor. |
 | `--input <file>` | Read the input as JSON from a file; - reads stdin. |
 
 ```bash

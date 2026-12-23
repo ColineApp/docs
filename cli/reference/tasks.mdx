@@ -370,7 +370,8 @@ coline tasks create [flags]
 | `--assignee-user-ids <list>` | Workspace member ids. |
 | `--assignee-emails <list>` | Assign by email instead of id; each must be a workspace member. |
 | `--attachment-file-ids <list>` | Image file ids to show inline in the description. |
-| `--source-message-id <id>` | The message this task came from. |
+| `--source-message-id <id>` | The message this task came from. Channel and DM replies become the discussion for people with access to both. Requires messages.read. |
+| `--source-file-id <id>` | Link a Drive file without sharing it. With sourceMessageId, choose a file attached or shared on that message. Requires files.read. |
 | `--parent-task-id <id>` | Make it a sub-task of this task (same board). |
 | `--input <file>` | Read the input as JSON from a file; - reads stdin. |
 
@@ -742,6 +743,8 @@ Lists the person's own tasks across every board in the workspace.
 
 It changes nothing.
 
+Set calendarWindow with --json '\{…\}' or --input.
+
 ```text
 coline tasks list-mine [flags]
 ```
@@ -904,7 +907,7 @@ Asks the people who manage a board to let you open it.
 coline tasks request-access [flags]
 ```
 
-**Action** `tasks.requestAccess` · **Effect** write · **Can wait for your approval** no · **Scope** `taskboards.read` · **Workspace** yes, `-w`
+**Action** `tasks.requestAccess` · **Effect** write · **Can wait for your approval** no · **Scope** `taskboards.write` · **Workspace** yes, `-w`
 
 | Flag | What it does |
 | --- | --- |
