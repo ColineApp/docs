@@ -263,7 +263,7 @@ coline computers connect-finish --json '{"challenge":"…","signature":"…","pu
 
 ## computers delete-recording
 
-Deletes a recording from one of the owner's Macs. A skill made from it stays. The computer must be on.
+Deletes a recording from one of the owner's computers. A skill made from it stays. The computer must be on.
 
 It removes or overwrites something, so it runs only with --confirm.
 
@@ -307,7 +307,7 @@ coline computers grants --json '{}' --fields id
 
 ## computers history
 
-Computer history on one of the owner's Macs: whether it is on, paused or off, what it keeps, the apps and sites seen lately, and which apps and sites are left out. The computer must be on.
+Computer history on one of the owner's computers: whether it is on, paused or off, what it keeps, the apps and sites seen lately, and which apps and sites are left out. The computer must be on.
 
 It changes nothing.
 
@@ -329,7 +329,7 @@ coline computers history --json '{"computerId":"<computer-id>"}' --fields id
 
 ## computers history-apps
 
-The apps installed on one of the owner's Macs, to choose which to leave out of computer history. The computer must be on.
+The apps installed on one of the owner's computers, to choose which to leave out of computer history. The computer must be on.
 
 It changes nothing.
 
@@ -351,7 +351,7 @@ coline computers history-apps --json '{"computerId":"<computer-id>"}' --fields i
 
 ## computers history-clear
 
-Deletes computer history on one of the owner's Macs, and the digests made from it: the last 10 minutes, hour or day, all of it, an interval, or one app's session. The computer must be on.
+Deletes computer history on one of the owner's computers, and the digests made from it: the last 10 minutes, hour or day, all of it, an interval, or one app's session. The computer must be on.
 
 It removes or overwrites something, so it runs only with --confirm.
 
@@ -375,7 +375,7 @@ coline computers history-clear --json '{"computerId":"<computer-id>","clear":"�
 
 ## computers history-update
 
-Pauses computer history on one of the owner's Macs for a time, resumes it, turns it off, or replaces which apps and sites it leaves out. It can be turned on only on the computer itself. The computer must be on. From the command line it can't be resumed: that is done in Coline.
+Pauses computer history on one of the owner's computers for a time, resumes it, turns it off, or replaces which apps and sites it leaves out. It can be turned on only on the computer itself. The computer must be on. From the command line it can't be resumed: that is done in Coline.
 
 Set settings with --json '\{…\}' or --input.
 
@@ -399,7 +399,7 @@ coline computers history-update --json '{"computerId":"<computer-id>"}' --fields
 
 ## computers recording
 
-One recording on one of the owner's Macs: whether it is still recording, how long, and how it ended.
+One recording on one of the owner's computers: whether it is still recording, how long, and how it ended.
 
 It changes nothing.
 
@@ -422,7 +422,7 @@ coline computers recording --json '{"computerId":"<computer-id>","recordingId":"
 
 ## computers recordings
 
-The recordings of what the owner did on one of their Macs, kept on that computer for making skills, newest first, each with the skill it became. The computer must be on.
+The recordings of what the owner did on one of their computers, kept on that computer for making skills, newest first, each with the skill it became. The computer must be on.
 
 It changes nothing.
 
