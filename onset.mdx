@@ -1,11 +1,11 @@
 ---
 title: Onset
-description: Version control built for agents. Any number of agents land on one main at once.
+description: Start a project offline, recover earlier edits and share changes with your team.
 ---
 
-Onset is version control built for many people and agents working on one codebase at once. Its command is `on`. Any number of agents can land on one main at the same time, work saves itself, and anything can be undone.
+Onset is version control for individuals and teams. It saves work as you edit. Start a local project with `on init`, then use `on land -m "First version"` to put your work on main. You can do both offline without a Git installation or an account.
 
-Onset is in public preview for macOS, Linux and Windows. It's included on every plan, including Free, and it's open source at [upstream.codes/coline/onset](https://upstream.codes/coline/onset). Projects live on [Upstream](/upstream), with the same account and permissions.
+Onset is in public preview for macOS, Linux and Windows. It's included on every plan, including Free, and it's open source at [upstream.codes/coline/onset](https://upstream.codes/coline/onset). Hosted projects on [Upstream](/upstream) use the same account and permissions.
 
 Onset has its own full documentation at [upstream.codes/docs/onset](https://upstream.codes/docs/onset). This page is an overview.
 
@@ -80,7 +80,7 @@ on land -m "Fix the login redirect"   # put the change on main
 
 ## Git and GitHub
 
-Every Onset project on Upstream is also a Git repository, so `git clone` and `git push` keep working. `on git mirror <GitHub URL>` keeps a GitHub repository's main and the project's main in step both ways.
+When a project has its Git view enabled, `git clone` and `git push` keep working. `on git mirror <GitHub URL>` keeps a GitHub repository's main and the project's main in step both ways.
 
 ## Limits
 
