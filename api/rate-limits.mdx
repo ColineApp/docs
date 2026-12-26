@@ -10,21 +10,12 @@ Limits count requests per credential in fixed one-minute windows. Reads (`GET`) 
 | API key | 300 | 60 | Key |
 | OAuth token | 200 | 40 | Person and workspace, shared by every app and assistant that person connects |
 
-## Headers
+## Going over
 
-Rate-limited responses carry:
-
-| Header | Meaning |
-| --- | --- |
-| `X-RateLimit-Limit` | The budget for this kind of request |
-| `X-RateLimit-Remaining` | Requests left in the current window |
-| `X-RateLimit-Reset` | Unix time, in seconds, when the window resets |
-
-When you go over, the API returns `429` with `RATE_LIMIT_EXCEEDED`. Wait until `X-RateLimit-Reset`, then retry.
+When you go over, the API returns `429` with `RATE_LIMIT_EXCEEDED`. Every budget starts again at the next full minute; the message says how many seconds that is. Wait until then, and retry.
 
 ## Staying under the limit
 
-- Read `X-RateLimit-Remaining` and slow down before it reaches zero.
 - Use list routes with a sensible `limit` instead of fetching items one at a time.
 - Spread background syncs across the minute instead of bursting at the start.
 - Use separate keys for separate services, since each key has its own budget.

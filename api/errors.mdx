@@ -26,7 +26,7 @@ The code is also in the `x-coline-error-code` response header. Branch on `code`,
 | `403` | Authenticated, but not allowed: missing scope, wrong workspace, or no access to the resource | No |
 | `404` | The resource doesn't exist, or you can't see it | No |
 | `409` | Conflicts with the current state, such as a stale version | Read the latest state first |
-| `429` | Rate limited | Yes, after `X-RateLimit-Reset` |
+| `429` | [Rate limited](/api/rate-limits) | Yes, from the next minute |
 | `500` | Something failed on Coline's side | Yes, with backoff. Read back before retrying a create |
 
 ## Common codes
@@ -68,6 +68,7 @@ The code is also in the `x-coline-error-code` response header. Branch on `code`,
 | `TASK_NOT_FOUND`, `TASKBOARD_NOT_FOUND` | 404 | The task or board doesn't exist or isn't visible to you |
 | `PARENT_NOT_FOUND`, `INVALID_PARENT` | 400 | The target folder doesn't exist or can't hold the file |
 | `UPLOAD_NOT_FOUND` | 404 | The upload ID is unknown or expired |
+| `UPLOAD_SIZE_MISMATCH` | 400 | What arrived isn't the size you said the file would be. Start a new upload |
 | `APP_NOT_FOUND`, `APP_INSTALL_NOT_FOUND` | 404 | The app doesn't exist, or isn't installed in this workspace |
 | `APP_MANIFEST_INVALID` | 400 | A pushed app version failed manifest validation |
 
